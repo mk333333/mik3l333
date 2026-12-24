@@ -92,7 +92,7 @@ class IbizaView extends Ui.View {
 
     function drawMusic(dc, w, h) {
         var cx = w / 2;
-        title(dc, w, ctl ? "ARRIBA sig. / ABAJO ant." : "MÚSICA");
+        title(dc, w, ctl ? "MANDO" : "MÚSICA");
         var s = model.song.length() > 0 ? model.song : (model.got ? "Sin música" : "Esperando...");
         dc.setColor(Gfx.COLOR_WHITE, Gfx.COLOR_TRANSPARENT);
         dc.drawText(cx, 62, Gfx.FONT_MEDIUM, fit(dc, s, Gfx.FONT_MEDIUM, w - 50), Gfx.TEXT_JUSTIFY_CENTER);
@@ -113,10 +113,8 @@ class IbizaView extends Ui.View {
         dc.setColor(ctl ? Gfx.COLOR_WHITE : 0x555555, Gfx.COLOR_TRANSPARENT);
         tri2(dc, cx + 66, by, 1);
         tri2(dc, cx - 66, by, -1);
-        if (!ctl) {
-            dc.setColor(DIM, Gfx.COLOR_TRANSPARENT);
-            dc.drawText(cx, by + r + 4, Gfx.FONT_XTINY, "START: play y mando", Gfx.TEXT_JUSTIFY_CENTER);
-        }
+        dc.setColor(ctl ? BLUE : DIM, Gfx.COLOR_TRANSPARENT);
+        dc.drawText(cx, by + r + 4, Gfx.FONT_XTINY, ctl ? "ARRIBA sig. · ABAJO ant." : "START: play y mando", Gfx.TEXT_JUSTIFY_CENTER);
     }
 
     // dos triángulos (siguiente / anterior)
@@ -129,7 +127,7 @@ class IbizaView extends Ui.View {
 
     function drawVolume(dc, w, h) {
         var cx = w / 2;
-        title(dc, w, ctl ? "ARRIBA + / ABAJO -" : "VOLUMEN");
+        title(dc, w, ctl ? "MANDO" : "VOLUMEN");
         dc.setColor(Gfx.COLOR_WHITE, Gfx.COLOR_TRANSPARENT);
         dc.drawText(cx, h / 2 - 50, Gfx.FONT_NUMBER_HOT, model.vol.toString(), Gfx.TEXT_JUSTIFY_CENTER);
         // barra
@@ -141,7 +139,7 @@ class IbizaView extends Ui.View {
         dc.setColor(BLUE, Gfx.COLOR_TRANSPARENT);
         if (f > 0) { dc.fillRoundedRectangle(bx, by, f, 14, 7); }
         dc.setColor(DIM, Gfx.COLOR_TRANSPARENT);
-        dc.drawText(cx, by + 22, Gfx.FONT_XTINY, ctl ? "START o ATRÁS: listo" : "de " + model.volMax + " · START: cambiar", Gfx.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx, by + 22, Gfx.FONT_XTINY, ctl ? "ARRIBA + · ABAJO -" : "de " + model.volMax + " · START: cambiar", Gfx.TEXT_JUSTIFY_CENTER);
     }
 
     function drawTrip(dc, w, h) {
