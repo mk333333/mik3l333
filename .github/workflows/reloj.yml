@@ -1,0 +1,63 @@
+name: App del reloj (Garmin fenix 6X Pro)
+
+on:
+  push:
+    branches: [reloj-garmin]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Descargar el SDK de Connect IQ (Garmin)
+        run: |
+          set -e
+          curl -sSfL https://developer.garmin.com/downloads/connect-iq/sdks/sdks.json -o sdks.json
+          echo "Lista de SDK:"; head -c 1500 sdks.json; echo
+          FILE=$(jq -r '[.[] | select(.linux != null)] | last | .linux' sdks.json)
+          echo "SDK elegido: $FILE"
+          curl -sSfL "https://developer.garmin.com/downloads/connect-iq/sdks/$FILE" -o sdk.zip
+          mkdir sdk && unzip -q sdk.zip -d sdk
+          ls sdk sdk/bin | head -40
+
+      - name: Preparar el reloj fenix 6X Pro
+        run: |
+          mkdir -p "$HOME/.Garmin/ConnectIQ/Devices"
+          cp -r devices/fenix6xpro "$HOME/.Garmin/ConnectIQ/Devices/"
+          ls "$HOME/.Garmin/ConnectIQ/Devices/fenix6xpro" | head
+
+      - name: Llave de desarrollador
+        run: |
+          openssl genrsa -out key.pem 4096
+          openssl pkcs8 -topk8 -inform PEM -outform DER -in key.pem -out key.der -nocrypt
+
+      - name: Compilar la app
+        run: |
+          set -e
+          cd IbizaReloj
+          java -Xms1g -Dfile.encoding=UTF-8 -jar ../sdk/bin/monkeybrains.jar \
+            -o ../IbizaReloj.prg -f monkey.jungle -y ../key.der -d fenix6xpro -w -l 0 -r
+          ls -l ../IbizaReloj.prg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IbizaReloj
+          path: IbizaReloj.prg
+
+      - name: Publicar para descargar desde el móvil
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete reloj -y --cleanup-tag || true
+          gh release create reloj IbizaReloj.prg --title "App Ibiza para el reloj" \
+            --notes "Copia IbizaReloj.prg en la carpeta GARMIN/APPS del reloj." --target reloj-garmin
