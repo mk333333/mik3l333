@@ -101,7 +101,7 @@ class IbizaModel {
         else if (t != null && t.equals("d")) { got = true; lastMsg = Sys.getTimer(); dests = d["n"] instanceof Lang.Array ? d["n"] : []; }
         else if (t != null && t.equals("m")) { got = true; lastMsg = Sys.getTimer(); mant = d["l"] instanceof Lang.Array ? d["l"] : []; }
         else if (t != null && t.equals("f")) { got = true; lastMsg = Sys.getTimer(); flashMsg = str(d["x"]); flashMsgAt = Sys.getTimer(); }
-        else { onState(d); IbizaStore.save(d); }
+        else { onState(d); }
         Ui.requestUpdate();
     }
 

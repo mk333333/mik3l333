@@ -9,8 +9,7 @@ using Toybox.Attention as Att;
 //                     en Volumen: «modo mando» (ARRIBA +, ABAJO -)
 //                     en Viaje: sincronizar · en Aparcado: volver a buscar el GPS
 //   ATRÁS           → salir del modo mando / quitar el aviso de radar / salir de la app
-// Pulsación larga (más de medio segundo):
-//   ARRIBA → carpeta siguiente · ABAJO → carpeta anterior · START → silencio (mute)
+// Pulsación larga de START (más de medio segundo) → silencio (mute)
 class IbizaDelegate extends Ui.BehaviorDelegate {
     var model;
     var view;
@@ -29,7 +28,7 @@ class IbizaDelegate extends Ui.BehaviorDelegate {
     // Se mira la pulsación larga con un temporizador: a los 650 ms hace la acción sin esperar a soltar
     function onKeyPressed(evt) {
         var k = evt.getKey();
-        if (k != Ui.KEY_UP && k != Ui.KEY_DOWN && k != Ui.KEY_ENTER) { return false; }
+        if (k != Ui.KEY_ENTER) { return false; }
         downAt[k] = Sys.getTimer(); longDone[k] = false; longKey = k;
         if (longTimer == null) { longTimer = new Timer.Timer(); }
         longTimer.stop();
@@ -40,7 +39,7 @@ class IbizaDelegate extends Ui.BehaviorDelegate {
     function onKeyReleased(evt) {
         var k = evt.getKey();
         if (longTimer != null && longKey == k) { longTimer.stop(); }
-        if (k != Ui.KEY_UP && k != Ui.KEY_DOWN && k != Ui.KEY_ENTER) { return false; }
+        if (k != Ui.KEY_ENTER) { return false; }
         if (longDone[k] == true) { longDone[k] = false; return true; }
         return false;
     }
@@ -49,9 +48,7 @@ class IbizaDelegate extends Ui.BehaviorDelegate {
         var k = longKey;
         if (k == null || radarShown()) { return; }
         longDone[k] = true;
-        if (k == Ui.KEY_UP) { model.sendAct("nextFolder"); view.say("Carpeta >"); }
-        else if (k == Ui.KEY_DOWN) { model.sendAct("prevFolder"); view.say("< Carpeta"); }
-        else { model.sendAct("mute"); view.say("Silencio"); }
+        model.sendAct("mute"); view.say("Silencio");
         if (Att has :vibrate) { try { Att.vibrate([new Att.VibeProfile(40, 80)]); } catch (e) { } }
     }
 
