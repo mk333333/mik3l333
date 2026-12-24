@@ -1,0 +1,39 @@
+APP «IBIZA» PARA EL GARMIN FĒNIX 6X PRO
+=======================================
+
+Qué hace (con Ibiza Mando 0.16 en el móvil):
+  · Música de la radio: play/pausa, siguiente y anterior, con el título de la canción.
+  · Volumen de la radio.
+  · Viaje: velocidad, km y tiempo del viaje, temperatura del motor (con OBD2).
+  · Aparcado: distancia y flecha hasta el coche (usa el GPS del reloj solo en esa pantalla).
+  · Radares: el reloj vibra y enseña el límite y los metros que faltan.
+
+Botones del reloj:
+  ARRIBA / ABAJO .. cambiar de pantalla
+  START ........... Música: play/pausa y «modo mando» (ARRIBA siguiente, ABAJO anterior)
+                    Volumen: «modo mando» (ARRIBA sube, ABAJO baja)
+                    Viaje: sincronizar con la radio
+  ATRÁS ........... salir del modo mando / quitar el aviso de radar / salir
+
+CÓMO PASARLA AL RELOJ (una sola vez, en tu ordenador Windows o Mac)
+-------------------------------------------------------------------
+1. Instala Visual Studio Code (gratis): https://code.visualstudio.com
+2. Instala el «Connect IQ SDK Manager» de Garmin: https://developer.garmin.com/connect-iq/sdk/
+   Ábrelo, entra con tu cuenta de Garmin, descarga el último SDK y, en «Devices»,
+   descarga «fēnix® 6X Pro».
+3. En Visual Studio Code, en Extensiones, instala «Monkey C» (de Garmin).
+4. Pulsa Ctrl+Mayús+P y escribe «Monkey C: Generate a Developer Key». Acepta.
+5. Archivo → Abrir carpeta → elige esta carpeta «IbizaReloj».
+6. Ctrl+Mayús+P → «Monkey C: Build for Device» → elige «fenix6xpro» → elige una carpeta.
+   Se crea el archivo IbizaReloj.prg.
+   (Si quieres verla antes: Ctrl+Mayús+P → «Monkey C: Run» abre el simulador.)
+7. Conecta el reloj al ordenador con el cable. Copia IbizaReloj.prg dentro de la
+   carpeta GARMIN\APPS del reloj. Desconecta el reloj.
+8. En el reloj: pulsa START desde la esfera → baja hasta «Ibiza».
+
+En el móvil:
+  · Tiene que estar la app Garmin Connect con el reloj emparejado.
+  · Ibiza Mando 0.16 → Más → «Reloj Garmin»: activado. Ahí ves si el reloj está conectado.
+  · Ibiza Mando tiene que estar abierta (aunque sea en segundo plano).
+
+Si algo falla al compilar (paso 6), mándame una foto o copia del error.

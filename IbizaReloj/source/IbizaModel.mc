@@ -33,10 +33,22 @@ class IbizaModel {
     var tripMax = 0;
     var cool = null;          // temperatura del motor (OBD2)
     var volt10 = null;        // batería × 10 (OBD2)
+    var rpm = null;           // revoluciones (OBD2)
+    var l100 = null;          // consumo instantáneo ×10 (l/100 km)
+    var lh10 = null;          // consumo parado ×10 (l/h)
+    var dtcN = 0;             // averías guardadas en el motor
+    var dests = [];           // destinos rápidos (nombres)
+    var mant = [];            // mantenimiento: lo próximo que toca
+    var alertText = "";       // aviso del motor para enseñar en grande
+    var alertAt = 0;
+    var warnedCool = false, warnedVolt = false, lastDtc = -1;
+    var overAt = 0;           // última vibración por ir por encima del límite del radar
     var parkLat = null;
     var parkLon = null;
     var parkWhen = "";
     // radar
+    var flashMsg = "";        // respuesta corta del móvil ("Guardado", "Ruta a Casa"...)
+    var flashMsgAt = 0;
     var radarOn = false;
     var radarDist = 0;
     var radarLim = 0;
@@ -69,11 +81,13 @@ class IbizaModel {
     function tick() {
         var ago = Sys.getTimer() - lastMsg;
         if (!got || ago > 12000) { send("hola"); }
+        checkOver();
         Ui.requestUpdate();
     }
 
     function send(c) { sendCmd({ "c" => c }); }
     function sendVol(d) { sendCmd({ "c" => "vol", "d" => d }); }
+    function sendAct(a) { sendCmd({ "c" => "act", "a" => a }); }
     function sendCmd(dict) {
         try { Comm.transmit(dict, null, new IbizaComm(self)); } catch (e) { sendOk = false; }
     }
@@ -84,7 +98,10 @@ class IbizaModel {
         if (!(d instanceof Lang.Dictionary)) { return; }
         var t = d["t"];
         if (t != null && t.equals("r")) { onRadar(d); }
-        else { onState(d); }
+        else if (t != null && t.equals("d")) { got = true; lastMsg = Sys.getTimer(); dests = d["n"] instanceof Lang.Array ? d["n"] : []; }
+        else if (t != null && t.equals("m")) { got = true; lastMsg = Sys.getTimer(); mant = d["l"] instanceof Lang.Array ? d["l"] : []; }
+        else if (t != null && t.equals("f")) { got = true; lastMsg = Sys.getTimer(); flashMsg = str(d["x"]); flashMsgAt = Sys.getTimer(); }
+        else { onState(d); IbizaStore.save(d); }
         Ui.requestUpdate();
     }
 
@@ -103,6 +120,9 @@ class IbizaModel {
         tripMax = num(d["tmax"], 0);
         cool = d["cool"];
         volt10 = d["volt"];
+        rpm = d["rpm"]; l100 = d["l100"]; lh10 = d["lh"];
+        var dn = num(d["dtcN"], 0);
+        checkEngine(dn);
         if (d["plat"] != null && d["plon"] != null) {
             parkLat = d["plat"].toDouble(); parkLon = d["plon"].toDouble(); parkWhen = str(d["pwhen"]);
         }
@@ -122,6 +142,27 @@ class IbizaModel {
         radarLim = num(d["lim"], 0);
         radarRoad = str(d["road"]);
         radarPassed = bool(d["passed"]);
+        checkOver();
+    }
+
+    // Avisos del motor en la muñeca: temperatura alta, batería baja o avería nueva
+    function checkEngine(dn) {
+        if (cool != null && cool > 105 && !warnedCool) { warnedCool = true; alert("¡Motor caliente! " + cool + "°"); }
+        if (cool != null && cool < 100) { warnedCool = false; }
+        if (volt10 != null && volt10 > 0 && volt10 < 115 && !warnedVolt) { warnedVolt = true; alert("Batería baja " + (volt10 / 10.0).format("%.1f") + " V"); }
+        if (volt10 != null && volt10 >= 122) { warnedVolt = false; }
+        if (lastDtc >= 0 && dn > lastDtc) { alert("Avería nueva en el motor"); }
+        lastDtc = dn; dtcN = dn;
+    }
+    function alert(t) { alertText = t; alertAt = Sys.getTimer(); vibrate(true); }
+
+    // Radar: si vas por encima del límite, vibra fuerte cada 4 s hasta que bajes o lo pases
+    function checkOver() {
+        if (radarOn && !radarPassed && radarLim > 0 && kmh > radarLim + 2 && Sys.getTimer() - overAt > 4000) {
+            overAt = Sys.getTimer();
+            if (Att has :vibrate) { try { Att.vibrate([new Att.VibeProfile(100, 600), new Att.VibeProfile(0, 150), new Att.VibeProfile(100, 600)]); } catch (e) { } }
+            if (Att has :playTone) { try { Att.playTone(Att.TONE_ALARM); } catch (e) { } }
+        }
     }
 
     function vibrate(strong) {

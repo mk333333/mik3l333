@@ -5,11 +5,12 @@ using Toybox.Activity;
 using Toybox.Math;
 using Toybox.Lang;
 
-// Pantallas: 0 Música · 1 Volumen · 2 Viaje · 3 Aparcado.  Encima de todas, el aviso de radar.
+// Pantallas: 0 Música · 1 Volumen · 2 Viaje · 3 Motor · 4 Aparcado · 5 Destinos · 6 Mantenimiento.
+// Encima de todas, el aviso de radar y los avisos del motor.
 class IbizaView extends Ui.View {
     const BLUE = 0x00AAFF;
     const DIM = 0xAAAAAA;
-    const PAGES = 4;
+    const PAGES = 7;
     var model;
     var page = 0;
     var ctl = false;          // «modo mando» en Música y Volumen (arriba/abajo hacen otra cosa)
@@ -22,13 +23,15 @@ class IbizaView extends Ui.View {
         model = m;
     }
 
-    function onShow() { model.gps(page == 3); }
+    function onShow() { model.gps(page == 4); }
     function onHide() { model.gps(false); }
 
     function setPage(p) {
         page = (p + PAGES) % PAGES;
         ctl = false;
-        model.gps(page == 3);
+        model.gps(page == 4);
+        if (page == 5) { model.send("dests"); }
+        if (page == 6) { model.send("mant"); }
         Ui.requestUpdate();
     }
 
@@ -53,7 +56,7 @@ class IbizaView extends Ui.View {
 
         // puntos de página a la derecha
         for (var i = 0; i < PAGES; i++) {
-            var a = Math.toRadians(-12 + i * 8);
+            var a = Math.toRadians(-24 + i * 8);
             var px = cx + (cx - 12) * Math.cos(a), py = h / 2 + (cx - 12) * Math.sin(a);
             dc.setColor(i == page ? Gfx.COLOR_WHITE : 0x555555, Gfx.COLOR_TRANSPARENT);
             dc.fillCircle(px.toNumber(), py.toNumber(), i == page ? 4 : 3);
@@ -62,15 +65,28 @@ class IbizaView extends Ui.View {
         if (page == 0) { drawMusic(dc, w, h); }
         else if (page == 1) { drawVolume(dc, w, h); }
         else if (page == 2) { drawTrip(dc, w, h); }
-        else { drawPark(dc, w, h); }
+        else if (page == 3) { drawEngine(dc, w, h); }
+        else if (page == 4) { drawPark(dc, w, h); }
+        else if (page == 5) { drawDests(dc, w, h); }
+        else { drawMant(dc, w, h); }
 
         drawStatus(dc, w, h);
 
-        if (flash.length() > 0 && Sys.getTimer() - flashAt < 1200) {
+        // respuesta del móvil («Guardado», «Ruta a Casa»…)
+        if (model.flashMsg.length() > 0 && Sys.getTimer() - model.flashMsgAt < 2500) { flash = model.flashMsg; flashAt = model.flashMsgAt; }
+        // aviso del motor: en grande unos segundos
+        if (model.alertText.length() > 0 && Sys.getTimer() - model.alertAt < 6000) {
+            dc.setColor(0xAA0000, Gfx.COLOR_TRANSPARENT);
+            dc.fillRoundedRectangle(24, h / 2 - 34, w - 48, 68, 16);
+            dc.setColor(Gfx.COLOR_WHITE, Gfx.COLOR_TRANSPARENT);
+            dc.drawText(cx, h / 2 - 14, Gfx.FONT_SMALL, fit(dc, model.alertText, Gfx.FONT_SMALL, w - 64), Gfx.TEXT_JUSTIFY_CENTER);
+        }
+        if (flash.length() > 0 && Sys.getTimer() - flashAt < 1500) {
             dc.setColor(BLUE, Gfx.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle(cx - 50, h - 78, 100, 36, 12);
+            var fw = dc.getTextWidthInPixels(flash, Gfx.FONT_SMALL) + 24; if (fw < 100) { fw = 100; } if (fw > w - 60) { fw = w - 60; }
+            dc.fillRoundedRectangle(cx - fw / 2, h - 78, fw, 36, 12);
             dc.setColor(Gfx.COLOR_BLACK, Gfx.COLOR_TRANSPARENT);
-            dc.drawText(cx, h - 76, Gfx.FONT_SMALL, flash, Gfx.TEXT_JUSTIFY_CENTER);
+            dc.drawText(cx, h - 76, Gfx.FONT_SMALL, fit(dc, flash, Gfx.FONT_SMALL, w - 80), Gfx.TEXT_JUSTIFY_CENTER);
         }
     }
 
@@ -166,7 +182,78 @@ class IbizaView extends Ui.View {
             dc.drawText(cx, y + 58, Gfx.FONT_XTINY, t, Gfx.TEXT_JUSTIFY_CENTER);
         }
         dc.setColor(0x555555, Gfx.COLOR_TRANSPARENT);
-        dc.drawText(cx, h - 62, Gfx.FONT_XTINY, "START: sincronizar", Gfx.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx, h - 62, Gfx.FONT_XTINY, "START: menú (voz)", Gfx.TEXT_JUSTIFY_CENTER);
+    }
+
+    function drawEngine(dc, w, h) {
+        var cx = w / 2;
+        title(dc, w, "MOTOR");
+        if (model.rpm == null && model.cool == null) {
+            dc.setColor(DIM, Gfx.COLOR_TRANSPARENT);
+            dc.drawText(cx, h / 2 - 30, Gfx.FONT_SMALL, "OBD2 sin datos\n(conéctalo a la radio)", Gfx.TEXT_JUSTIFY_CENTER);
+            return;
+        }
+        dc.setColor(Gfx.COLOR_WHITE, Gfx.COLOR_TRANSPARENT);
+        dc.drawText(cx, 44, Gfx.FONT_NUMBER_MEDIUM, model.rpm == null ? "--" : model.rpm.toString(), Gfx.TEXT_JUSTIFY_CENTER);
+        dc.setColor(DIM, Gfx.COLOR_TRANSPARENT);
+        dc.drawText(cx, 102, Gfx.FONT_XTINY, "rpm", Gfx.TEXT_JUSTIFY_CENTER);
+        // temperatura (color según esté fría, bien o caliente)
+        if (model.cool != null && model.cool > -50) {
+            dc.setColor(model.cool > 105 ? 0xFF5555 : (model.cool < 60 ? 0x55AAFF : 0x55FF55), Gfx.COLOR_TRANSPARENT);
+            dc.drawText(cx - 52, 128, Gfx.FONT_MEDIUM, model.cool + "°", Gfx.TEXT_JUSTIFY_CENTER);
+        }
+        var cons = "--";
+        if (model.l100 != null && model.kmh > 5) { cons = (model.l100 / 10.0).format("%.1f"); }
+        else if (model.lh10 != null) { cons = (model.lh10 / 10.0).format("%.1f"); }
+        dc.setColor(Gfx.COLOR_WHITE, Gfx.COLOR_TRANSPARENT);
+        dc.drawText(cx + 52, 128, Gfx.FONT_MEDIUM, cons, Gfx.TEXT_JUSTIFY_CENTER);
+        dc.setColor(DIM, Gfx.COLOR_TRANSPARENT);
+        dc.drawText(cx - 52, 162, Gfx.FONT_XTINY, "motor", Gfx.TEXT_JUSTIFY_CENTER);
+        dc.drawText(cx + 52, 162, Gfx.FONT_XTINY, model.kmh > 5 ? "l/100" : "l/h", Gfx.TEXT_JUSTIFY_CENTER);
+        var t = "";
+        if (model.volt10 != null && model.volt10 > 0) { t = (model.volt10 / 10.0).format("%.1f") + " V"; }
+        if (model.dtcN > 0) { t += (t.length() > 0 ? " · " : "") + model.dtcN + " avería" + (model.dtcN > 1 ? "s" : ""); }
+        dc.setColor(model.dtcN > 0 ? 0xFFAA00 : DIM, Gfx.COLOR_TRANSPARENT);
+        dc.drawText(cx, 192, Gfx.FONT_XTINY, t, Gfx.TEXT_JUSTIFY_CENTER);
+    }
+
+    function drawDests(dc, w, h) {
+        var cx = w / 2;
+        title(dc, w, "DESTINOS");
+        var n = model.dests.size();
+        if (n == 0) {
+            dc.setColor(DIM, Gfx.COLOR_TRANSPARENT);
+            dc.drawText(cx, h / 2 - 30, Gfx.FONT_SMALL, model.got ? "Sin destinos\n(ponlos en el móvil)" : "Esperando...", Gfx.TEXT_JUSTIFY_CENTER);
+            return;
+        }
+        var y = 56;
+        for (var i = 0; i < n && i < 4; i++) {
+            dc.setColor(Gfx.COLOR_WHITE, Gfx.COLOR_TRANSPARENT);
+            dc.drawText(cx, y, Gfx.FONT_SMALL, fit(dc, model.dests[i].toString(), Gfx.FONT_SMALL, w - 70), Gfx.TEXT_JUSTIFY_CENTER);
+            y += 34;
+        }
+        dc.setColor(BLUE, Gfx.COLOR_TRANSPARENT);
+        dc.drawText(cx, h - 66, Gfx.FONT_XTINY, "START: elegir y navegar", Gfx.TEXT_JUSTIFY_CENTER);
+    }
+
+    function drawMant(dc, w, h) {
+        var cx = w / 2;
+        title(dc, w, "MANTENIMIENTO");
+        var n = model.mant.size();
+        if (n == 0) {
+            dc.setColor(DIM, Gfx.COLOR_TRANSPARENT);
+            dc.drawText(cx, h / 2 - 30, Gfx.FONT_SMALL, model.got ? "Todo al día" : "Esperando...", Gfx.TEXT_JUSTIFY_CENTER);
+            return;
+        }
+        var y = 52;
+        for (var i = 0; i < n && i < 5; i++) {
+            var line = model.mant[i].toString();
+            var warn = line.find("!") == 0;
+            if (warn) { line = line.substring(1, line.length()); }
+            dc.setColor(warn ? 0xFFAA00 : Gfx.COLOR_WHITE, Gfx.COLOR_TRANSPARENT);
+            dc.drawText(cx, y, Gfx.FONT_XTINY, fit(dc, line, Gfx.FONT_XTINY, w - (i == 0 || i == 4 ? 90 : 50)), Gfx.TEXT_JUSTIFY_CENTER);
+            y += 30;
+        }
     }
 
     function drawPark(dc, w, h) {
@@ -175,6 +262,8 @@ class IbizaView extends Ui.View {
         if (model.parkLat == null) {
             dc.setColor(DIM, Gfx.COLOR_TRANSPARENT);
             dc.drawText(cx, cy - 30, Gfx.FONT_SMALL, "Aún no sé\ndónde está el coche", Gfx.TEXT_JUSTIFY_CENTER);
+            dc.setColor(BLUE, Gfx.COLOR_TRANSPARENT);
+            dc.drawText(cx, h - 66, Gfx.FONT_XTINY, "START: aparcado aquí", Gfx.TEXT_JUSTIFY_CENTER);
             return;
         }
         var tc = model.toCar();

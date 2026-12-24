@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <!-- App «Ibiza» para el Garmin fēnix 6: maneja Ibiza Mando (y la radio del coche) desde el reloj -->
 <iq:manifest version="3" xmlns:iq="http://www.garmin.com/xml/connectiq">
-    <iq:application id="f8c9609bae2a4aa0808aac285edd845f" type="watch-app" name="@Strings.AppName" entry="IbizaApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="3.0.0">
+    <iq:application id="f8c9609bae2a4aa0808aac285edd845f" type="widget" name="@Strings.AppName" entry="IbizaApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="3.0.0">
         <iq:products>
             <iq:product id="fenix6xpro"/>
             <iq:product id="fenix6pro"/>
@@ -12,6 +12,7 @@
         <iq:permissions>
             <iq:uses-permission id="Communications"/>
             <iq:uses-permission id="Positioning"/>
+            <iq:uses-permission id="Background"/>
         </iq:permissions>
         <iq:languages>
             <iq:language>spa</iq:language>
