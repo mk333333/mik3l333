@@ -54,7 +54,7 @@ jobs:
         run: |
           cd IbizaReloj
           java -Xms1g -Dfile.encoding=UTF-8 -jar ../sdk/bin/monkeybrains.jar \
-            -o /tmp/check.prg -f monkey.jungle -y ../key.der -d fenix6xpro -w -l 2 -r 2>&1 | tee ../revision.txt || true
+            -o /tmp/check.prg -f monkey.jungle -y ../key.der -d fenix6xpro -w -l 1 -r 2>&1 | tee ../revision.txt || true
 
       - uses: actions/upload-artifact@v4
         with:

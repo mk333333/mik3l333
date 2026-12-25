@@ -21,7 +21,8 @@ class IbizaModel {
     var got = false;          // ¿ha llegado algo del móvil?
     var lastMsg = 0;          // System.getTimer() del último mensaje
     var sendOk = true;
-    var conn = false;         // ¿el móvil está conectado a la radio?
+    var conn = false;
+    var muted = false;        // radio en silencio         // ¿el móvil está conectado a la radio?
     var song = "";
     var artist = "";
     var playing = false;
@@ -78,7 +79,7 @@ class IbizaModel {
     }
 
     // Cada 5 s: si hace rato que no llega nada, se vuelve a pedir (el móvil también lo manda solo).
-    function tick() {
+    function tick() as Void {
         var ago = Sys.getTimer() - lastMsg;
         if (!got || ago > 12000) { send("hola"); }
         checkOver();
@@ -108,6 +109,7 @@ class IbizaModel {
     function onState(d) {
         got = true; lastMsg = Sys.getTimer(); sendOk = true;
         conn = bool(d["conn"]);
+        muted = bool(d["muted"]);
         song = str(d["song"]);
         artist = str(d["art"]);
         playing = bool(d["play"]);
@@ -187,7 +189,7 @@ class IbizaModel {
         } catch (e) { gpsOn = false; }
     }
 
-    function onPos(info) {
+    function onPos(info as Pos.Info) as Void {
         if (info == null || info.position == null) { return; }
         var r = info.position.toDegrees();
         myLat = r[0].toDouble(); myLon = r[1].toDouble();

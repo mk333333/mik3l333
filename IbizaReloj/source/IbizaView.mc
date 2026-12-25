@@ -92,8 +92,12 @@ class IbizaView extends Ui.View {
 
     // arriba: título de la pantalla
     function title(dc, w, t) {
+        // hora arriba (en un reloj se mira mucho) y debajo el nombre de la pantalla
+        var ct = Sys.getClockTime();
+        dc.setColor(Gfx.COLOR_WHITE, Gfx.COLOR_TRANSPARENT);
+        dc.drawText(w / 2, 6, Gfx.FONT_XTINY, ct.hour.format("%02d") + ":" + ct.min.format("%02d"), Gfx.TEXT_JUSTIFY_CENTER);
         dc.setColor(BLUE, Gfx.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, 22, Gfx.FONT_XTINY, t, Gfx.TEXT_JUSTIFY_CENTER);
+        dc.drawText(w / 2, 26, Gfx.FONT_XTINY, t, Gfx.TEXT_JUSTIFY_CENTER);
     }
 
     // abajo: conexión
@@ -101,7 +105,11 @@ class IbizaView extends Ui.View {
         var t = "", c = DIM;
         if (model.stale()) { t = model.sendOk ? "Abre Ibiza Mando" : "Sin móvil"; c = 0xFF5555; }
         else if (!model.conn) { t = "Móvil sin radio"; c = 0xFFAA00; }
-        else { return; }
+        else {   // todo conectado: un punto verde discreto abajo
+            dc.setColor(0x22CC66, Gfx.COLOR_TRANSPARENT);
+            dc.fillCircle(w / 2, h - 14, 4);
+            return;
+        }
         dc.setColor(c, Gfx.COLOR_TRANSPARENT);
         dc.drawText(w / 2, h - 40, Gfx.FONT_XTINY, t, Gfx.TEXT_JUSTIFY_CENTER);
     }
@@ -116,8 +124,24 @@ class IbizaView extends Ui.View {
         dc.drawText(cx, 98, Gfx.FONT_SMALL, fit(dc, model.artist, Gfx.FONT_SMALL, w - 70), Gfx.TEXT_JUSTIFY_CENTER);
         // botón grande play/pausa
         var by = h / 2 + 34, r = 34;
-        dc.setColor(BLUE, Gfx.COLOR_TRANSPARENT);
+        dc.setColor(0x003A77, Gfx.COLOR_TRANSPARENT);
+        dc.setPenWidth(4);
+        dc.drawCircle(cx, by, r + 6);
+        dc.setPenWidth(1);
+        dc.setColor(model.playing ? BLUE : 0x2B7FD6, Gfx.COLOR_TRANSPARENT);
         dc.fillCircle(cx, by, r);
+        // volumen como arco en el borde izquierdo (lleno = volumen alto)
+        if (model.volMax > 0) {
+            var fr = model.vol.toFloat() / model.volMax; if (fr > 1) { fr = 1.0; }
+            dc.setPenWidth(6);
+            dc.setColor(0x222222, Gfx.COLOR_TRANSPARENT);
+            dc.drawArc(cx, h / 2, cx - 9, Gfx.ARC_COUNTER_CLOCKWISE, 145, 215);
+            if (fr > 0) {
+                dc.setColor(model.muted ? 0xFF5555 : BLUE, Gfx.COLOR_TRANSPARENT);
+                dc.drawArc(cx, h / 2, cx - 9, Gfx.ARC_COUNTER_CLOCKWISE, 215 - (70 * fr).toNumber(), 215);
+            }
+            dc.setPenWidth(1);
+        }
         dc.setColor(Gfx.COLOR_BLACK, Gfx.COLOR_TRANSPARENT);
         if (model.playing) {
             dc.fillRectangle(cx - 12, by - 14, 8, 28);
@@ -300,7 +324,7 @@ class IbizaView extends Ui.View {
         var s = Math.sin(ang), c = Math.cos(ang);
         var pts = [[0, -r], [r * 0.55, r * 0.6], [0, r * 0.25], [-r * 0.55, r * 0.6]];
         var out = [];
-        for (var i = 0; i < pts.length; i++) {
+        for (var i = 0; i < pts.size(); i++) {
             var px = pts[i][0], py = pts[i][1];
             out.add([(x + px * c - py * s).toNumber(), (y + px * s + py * c).toNumber()]);
         }
