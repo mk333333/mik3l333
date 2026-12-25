@@ -49,10 +49,19 @@ jobs:
             -o ../IbizaReloj.prg -f monkey.jungle -y ../key.der -d fenix6xpro -w -l 0 -r
           ls -l ../IbizaReloj.prg
 
+      - name: Revisión estricta del código (solo para ver avisos, no para la app)
+        continue-on-error: true
+        run: |
+          cd IbizaReloj
+          java -Xms1g -Dfile.encoding=UTF-8 -jar ../sdk/bin/monkeybrains.jar \
+            -o /tmp/check.prg -f monkey.jungle -y ../key.der -d fenix6xpro -w -l 2 -r 2>&1 | tee ../revision.txt || true
+
       - uses: actions/upload-artifact@v4
         with:
           name: IbizaReloj
-          path: IbizaReloj.prg
+          path: |
+            IbizaReloj.prg
+            revision.txt
 
       - name: Publicar para descargar desde el móvil
         env:
